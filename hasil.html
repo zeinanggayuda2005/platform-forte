@@ -4,8 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FORTE — Hasil Tes</title>
-  <link rel="stylesheet" href="./css/style.css?v=20261112-2">
-  <link rel="icon" type="image/svg+xml" href="./img/forte-logo.svg">
+
+  <link rel="stylesheet" href="./css/style.css?v=20261204-3">
+  <link rel="icon" type="image/png" href="./img/forte-logo.png">
+
   <script>
     window.MathJax = {
       tex: {
@@ -18,22 +20,35 @@
       }
     };
   </script>
+
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
   <script src="./js/config.js" defer></script>
   <script src="./js/api.js" defer></script>
-  <script src="./js/classify.js?v=20261112-2" defer></script>
-  <script src="./js/hasil.js" defer></script>
+  <script src="./js/classify.js?v=20261204-3" defer></script>
+  <script src="./js/hasil.js?v=20261204-3" defer></script>
 </head>
+
 <body class="app-layout report-page-body">
   <header class="topbar">
     <a class="brand" href="guru.html" aria-label="Kembali ke Dashboard Guru">
-      <img src="./img/forte-logo.svg" alt="Logo FORTE" width="40" height="40">
-      <span class="brand-text"><small>Hasil Tes Diagnostik</small></span>
+      <img
+        class="brand-logo"
+        src="./img/forte-logo.png"
+        alt="Logo FORTE"
+        width="42"
+        height="42"
+      >
+      <span class="brand-text">
+        <small>Hasil Tes Diagnostik</small>
+      </span>
     </a>
-    <div class="user-actions">
+
+    <nav class="user-actions" aria-label="Navigasi hasil tes">
       <a href="guru.html" class="btn outline small">Kembali ke Dashboard</a>
-      <button type="button" class="btn primary small" id="export-csv">Ekspor CSV</button>
-    </div>
+      <button type="button" class="btn primary small" id="export-csv">
+        Ekspor CSV
+      </button>
+    </nav>
   </header>
 
   <main id="report-page-content" class="container report-page">
@@ -52,14 +67,30 @@
         </div>
         <span id="response-count" class="report-count"></span>
       </div>
-      <div id="summary" class="report-summary-grid"></div>
+
+      <div class="report-overview-grid">
+        <div id="summary" class="report-summary-grid"></div>
+
+        <section class="report-chart-panel" aria-labelledby="category-chart-title">
+          <div class="report-chart-heading">
+            <h3 id="category-chart-title">Grafik klasifikasi</h3>
+            <span id="chart-response-count" class="report-chart-total"></span>
+          </div>
+          <div
+            id="category-chart"
+            class="report-bar-chart"
+            role="list"
+            aria-label="Grafik batang klasifikasi konsepsi"
+          ></div>
+        </section>
+      </div>
     </section>
 
     <section class="card">
       <div class="report-section-heading">
         <p class="eyebrow">Tinjauan soal</p>
         <h2>Analisis Per Soal</h2>
-        <p class="subtitle">Teks rumus ditampilkan dalam format matematika.</p>
+        <p class="subtitle">Pilih detail untuk melihat analisis dan respons soal.</p>
       </div>
       <div id="question-report" class="report-question-list"></div>
     </section>
@@ -76,7 +107,7 @@
       <div class="report-section-heading">
         <p class="eyebrow">Respons peserta</p>
         <h2>Hasil Detail Per Siswa</h2>
-        <p class="subtitle">Jawaban dan alasan ditampilkan per siswa dan per soal.</p>
+        <p class="subtitle">Pilih detail untuk melihat jawaban siswa per soal.</p>
       </div>
       <div id="student-results" class="student-result-list"></div>
     </section>

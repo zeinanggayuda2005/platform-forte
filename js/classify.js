@@ -11,21 +11,23 @@ function categoryLabel(key) {
 }
 
 function classify(answerCorrect, reasonCorrect, answerSure, reasonSure) {
-  const confident = answerSure === true && reasonSure === true;
+  const pattern = [
+    answerCorrect,
+    answerSure,
+    reasonCorrect,
+    reasonSure
+  ].map((value) => value ? "1" : "0").join("");
+
   let category;
 
-  if (answerCorrect && reasonCorrect) {
-    if (confident) {
-      category = "paham";
-    } else {
-      category = "sebagian";
-    }
+  if (pattern === "1111") {
+    category = "paham";
+  } else if (pattern === "0101" || pattern === "1101") {
+    category = "miskonsepsi";
+  } else if (pattern === "0000") {
+    category = "tidak";
   } else {
-    if (confident) {
-      category = "miskonsepsi";
-    } else {
-      category = "tidak";
-    }
+    category = "sebagian";
   }
 
   return category;

@@ -19,7 +19,11 @@ async function call(action, params = {}) {
 
 function choiceText(question, tier, value) {
   const index = Number(value);
-  if (!Number.isInteger(index) || index < 1 || index > 4) return "—";
+
+  if (!Number.isInteger(index) || index < 1 || index > 4) {
+    return "—";
+  }
+
   return LETTERS[index - 1] + ". " + String(question[tier + index] || "");
 }
 
@@ -34,6 +38,7 @@ function classifyRows(questions, rows) {
 
   return rows.map((row) => {
     const question = questionMap[String(row.soal_id)] || {};
+
     return {
       ...row,
       category: classify(
@@ -50,26 +55,50 @@ function renderSummary(data) {
   const summary = $("#summary");
   const total = data.length;
   const studentCount = new Set(data.map((item) => String(item.nis))).size;
-  $("#response-count").textContent = total + " jawaban tercatat dari " + studentCount + " siswa";
 
-  summary.innerHTML = CATEGORIES.map((category) => {
+  $("#response-count").textContent =
+    total + " jawaban tercatat dari " + studentCount + " siswa";
+
+  const categoryData = CATEGORIES.map((category) => {
     const count = data.filter((item) => item.category === category.key).length;
     const percent = total ? Math.round((count / total) * 100) : 0;
 
-    return '<article class="report-summary-card">' +
-      '<span>' + esc(category.label) + '</span>' +
-      '<strong>' + percent + '%</strong>' +
-      '<div class="bar"><i class="' + esc(category.key) + '" style="--w:' + percent + '%"></i></div>' +
-      '<small>' + count + ' jawaban</small>' +
-    '</article>';
-  }).join("");
+    return { ...category, count, percent };
+  });
+
+  summary.innerHTML = categoryData.map((category) =>
+    '<article class="report-summary-card">' +
+      '<span class="report-summary-label">' + esc(category.label) + '</span>' +
+      '<strong>' + category.percent + '%</strong>' +
+      '<progress class="report-progress ' + esc(category.key) +
+        '" max="100" value="' + category.percent +
+        '" aria-label="' + esc(category.label + ": " + category.percent + "%") +
+        '">' + category.percent + '%</progress>' +
+      '<small>' + category.count + ' jawaban</small>' +
+    '</article>'
+  ).join("");
+
+  $("#chart-response-count").textContent = total + " jawaban";
+
+  $("#category-chart").innerHTML = categoryData.map((category) =>
+    '<div class="report-bar-chart-row" role="listitem">' +
+      '<span class="report-bar-chart-label">' + esc(category.label) + '</span>' +
+      '<progress class="report-chart-progress ' + esc(category.key) +
+        '" max="100" value="' + category.percent +
+        '" aria-label="' + esc(category.label + ": " + category.percent + "%") +
+        '">' + category.percent + '%</progress>' +
+      '<strong class="report-bar-chart-value">' +
+        category.percent + '%</strong>' +
+    '</div>'
+  ).join("");
 }
 
-function renderQuestions(questions, data) {
+function renderQuestions(code, questions, data) {
   const container = $("#question-report");
 
   if (!questions.length) {
-    container.innerHTML = '<p class="report-empty">Soal tidak ditemukan untuk tes ini.</p>';
+    container.innerHTML =
+      '<p class="report-empty">Soal tidak ditemukan untuk tes ini.</p>';
     return;
   }
 
@@ -78,30 +107,18 @@ function renderQuestions(questions, data) {
       (item) => String(item.soal_id) === String(question.no)
     );
 
-    const categoryCounts = CATEGORIES.map((category) => {
-      const count = responses.filter(
-        (item) => item.category === category.key
-      ).length;
+    const detailUrl = "hasil-detail-soal.html?" + new URLSearchParams({
+      kode: code,
+      no: String(question.no)
+    }).toString();
 
-      return '<div class="report-category-count">' +
-        '<span>' + esc(category.label) + '</span>' +
-        '<strong>' + count + ' siswa</strong>' +
-      '</div>';
-    }).join("");
-
-    return '<article class="report-question-card">' +
-      '<h3>Soal ' + esc(question.no) + '</h3>' +
-      '<p class="report-question-copy">' + esc(question.soal) + '</p>' +
-      (question.gambar_url
-        ? '<figure class="question-image-display report-question-image"><img src="' + esc(question.gambar_url) + '" alt="Gambar pada soal ' + esc(question.no) + '" loading="lazy"></figure>'
-        : '') +
-      '<div class="report-key-grid">' +
-        '<div class="report-key-item"><span class="report-key-label">Kunci jawaban</span><strong>' +
-          esc(choiceText(question, "a", question.kunci_a)) + '</strong></div>' +
-        '<div class="report-key-item"><span class="report-key-label">Kunci alasan</span><strong>' +
-          esc(choiceText(question, "r", question.kunci_r)) + '</strong></div>' +
-      '</div>' +
-      '<div class="report-category-counts">' + categoryCounts + '</div>' +
+    return '<article class="report-link-row">' +
+      '<span class="report-row-title">Soal ' +
+        esc(question.no) + '</span>' +
+      '<span class="report-row-meta">' +
+        responses.length + ' respons</span>' +
+      '<a class="report-detail-link" href="' +
+        esc(detailUrl) + '">Detail</a>' +
     '</article>';
   }).join("");
 }
@@ -112,7 +129,9 @@ function renderPatterns(data) {
   data.filter((item) => item.category === "miskonsepsi").forEach((item) => {
     const answer = LETTERS[Number(item.jawaban) - 1] || "?";
     const reason = LETTERS[Number(item.alasan) - 1] || "?";
-    const label = "Soal " + item.soal_id + ": jawaban " + answer + " + alasan " + reason;
+    const label =
+      "Soal " + item.soal_id + ": jawaban " + answer + " + alasan " + reason;
+
     counts[label] = (counts[label] || 0) + 1;
   });
 
@@ -121,77 +140,47 @@ function renderPatterns(data) {
     .slice(0, 5);
 
   $("#patterns").innerHTML = topPatterns.length
-    ? topPatterns.map((item) => '<li>' + esc(item[0]) +
-        ' <strong>(' + item[1] + ' jawaban)</strong></li>').join("")
+    ? topPatterns.map((item) =>
+        '<li>' + esc(item[0]) +
+        ' <strong>(' + item[1] + ' jawaban)</strong></li>'
+      ).join("")
     : '<li>Belum ada pola miskonsepsi yang tercatat.</li>';
 }
 
-function renderStudents(questions, data) {
+function renderStudents(code, data) {
   const container = $("#student-results");
 
   if (!data.length) {
-    container.innerHTML = '<p class="report-empty">Belum ada siswa yang mengerjakan tes ini.</p>';
+    container.innerHTML =
+      '<p class="report-empty">Belum ada siswa yang mengerjakan tes ini.</p>';
     return;
   }
 
-  const questionMap = Object.fromEntries(
-    questions.map((question) => [String(question.no), question])
-  );
   const students = {};
 
   data.forEach((item) => {
     const id = String(item.nis);
+
     if (!students[id]) {
       students[id] = {
         nama: item.nama,
-        nis: item.nis,
-        kelas: item.kelas,
-        responses: []
+        nis: item.nis
       };
     }
-    students[id].responses.push(item);
   });
 
   container.innerHTML = Object.values(students)
     .sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id"))
     .map((student) => {
-      const responseCards = student.responses
-        .sort((a, b) => Number(a.soal_id) - Number(b.soal_id))
-        .map((item) => {
-          const question = questionMap[String(item.soal_id)] || {};
-          const answerCorrect = Number(item.jawaban) === Number(question.kunci_a);
-          const reasonCorrect = Number(item.alasan) === Number(question.kunci_r);
+      const detailUrl = "hasil-detail-siswa.html?" + new URLSearchParams({
+        kode: code,
+        nis: String(student.nis)
+      }).toString();
 
-          return '<article class="student-response-card">' +
-            '<div class="student-response-header">' +
-              '<h4 class="student-response-question">Soal ' + esc(item.soal_id) + '</h4>' +
-              '<span class="chip ' + esc(item.category) + '">' +
-                esc(categoryLabel(item.category)) + '</span>' +
-            '</div>' +
-            '<div class="student-response-grid">' +
-              '<div class="student-response-item"><span class="student-response-label">Jawaban siswa</span>' +
-                '<strong class="student-response-value">' + esc(choiceText(question, "a", item.jawaban)) + '</strong>' +
-                '<small class="answer-mark ' + (answerCorrect ? 'is-correct' : 'is-wrong') + '">' +
-                  (answerCorrect ? 'Benar' : 'Belum tepat') + '</small></div>' +
-              '<div class="student-response-item"><span class="student-response-label">Keyakinan jawaban</span>' +
-                '<strong class="student-response-value">' + confidenceLabel(item.yakin_jawaban) + '</strong></div>' +
-              '<div class="student-response-item"><span class="student-response-label">Alasan siswa</span>' +
-                '<strong class="student-response-value">' + esc(choiceText(question, "r", item.alasan)) + '</strong>' +
-                '<small class="answer-mark ' + (reasonCorrect ? 'is-correct' : 'is-wrong') + '">' +
-                  (reasonCorrect ? 'Benar' : 'Belum tepat') + '</small></div>' +
-              '<div class="student-response-item"><span class="student-response-label">Keyakinan alasan</span>' +
-                '<strong class="student-response-value">' + confidenceLabel(item.yakin_alasan) + '</strong></div>' +
-            '</div>' +
-          '</article>';
-        }).join("");
-
-      return '<article class="student-result-card">' +
-        '<header class="student-result-header"><div>' +
-          '<h3>' + esc(student.nama) + '</h3>' +
-          '<p><span>NIS/NISN</span><strong>' + esc(student.nis) + '</strong>' +
-          '<span>Kelas</span><strong>' + esc(student.kelas) + '</strong></p>' +
-        '</div></header>' +
-        '<div class="student-response-list">' + responseCards + '</div>' +
+      return '<article class="report-link-row">' +
+        '<span class="report-row-title">' + esc(student.nama) + '</span>' +
+        '<a class="report-detail-link" href="' +
+          esc(detailUrl) + '">Detail</a>' +
       '</article>';
     }).join("");
 }
@@ -236,14 +225,16 @@ async function loadReport() {
 
   $("#report-title").textContent = test.materi || "Hasil tes";
   $("#report-subtitle").textContent =
-    "Token " + (test.kode_tes || code) + " · Kelas " + (test.kelas || "—") +
+    "Token " + (test.kode_tes || code) +
+    " · Kelas " + (test.kelas || "—") +
     " · " + uniqueStudents + " siswa";
+
   message.textContent = "";
 
   renderSummary(data);
-  renderQuestions(questions, data);
+  renderQuestions(test.kode_tes || code, questions, data);
   renderPatterns(data);
-  renderStudents(questions, data);
+  renderStudents(test.kode_tes || code, data);
 
   currentReport = {
     kode: test.kode_tes || code,
@@ -260,14 +251,24 @@ $("#export-csv").addEventListener("click", () => {
   const questionMap = Object.fromEntries(
     currentReport.questions.map((question) => [String(question.no), question])
   );
+
   const headers = [
-    "waktu", "nama", "nis", "kelas", "nomor_soal", "isi_soal",
-    "jawaban_siswa", "keyakinan_jawaban", "alasan_siswa",
-    "keyakinan_alasan", "klasifikasi"
+    "waktu",
+    "nama",
+    "nis",
+    "kelas",
+    "nomor_soal",
+    "isi_soal",
+    "jawaban_siswa",
+    "keyakinan_jawaban",
+    "alasan_siswa",
+    "keyakinan_alasan",
+    "klasifikasi"
   ];
 
   const lines = currentReport.data.map((item) => {
     const question = questionMap[String(item.soal_id)] || {};
+
     const values = [
       item.waktu,
       item.nama,
@@ -295,6 +296,7 @@ $("#export-csv").addEventListener("click", () => {
   link.href = url;
   link.download = "hasil-" + currentReport.kode + ".csv";
   link.click();
+
   URL.revokeObjectURL(url);
 });
 
