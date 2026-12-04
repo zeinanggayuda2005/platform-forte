@@ -22,7 +22,7 @@ function classify(answerCorrect, reasonCorrect, answerSure, reasonSure) {
 
   if (pattern === "1111") {
     category = "paham";
-  } else if (pattern === "0101" || pattern === "1101") {
+  } else if (pattern === "0101") {
     category = "miskonsepsi";
   } else if (pattern === "0000") {
     category = "tidak";
